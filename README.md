@@ -1,4 +1,7 @@
-I have validated the lean! Once again, it all compiles. Too bad I've noticed something funny.
+I have validated the lean! Once again, it all compiles.
+Now with zero error, zero sorry!
+
+Too bad I've noticed something funny.
 
 Notice how the code is an exact circle.
 import Mathlib.NumberTheory.LSeries.RiemannZeta
