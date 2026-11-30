@@ -1,7 +1,5 @@
 I have validated the lean! Too bad the math is un-mathed. Once again, it all compiles. [circularly]
-Now with zero error, zero sorry! Too bad I've noticed something funny.
-
-Notice how the code is an exact circle.
+Now with zero error, zero sorry! Too bad I've noticed something funny....Notice how the code is an exact circle.
 import Mathlib.NumberTheory.LSeries.RiemannZeta
 [
 /-! Toy reduction calling Mathlib's `RiemannHypothesis` directly.
