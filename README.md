@@ -1,4 +1,4 @@
-I have validated the lean! Once again, it all compiles.
+I have validated the lean! Once again, it all compiles. [circularly]
 Now with zero error, zero sorry!
 
 Too bad I've noticed something funny.
