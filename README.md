@@ -5,7 +5,7 @@ Too bad I've noticed something funny.
 
 Notice how the code is an exact circle.
 import Mathlib.NumberTheory.LSeries.RiemannZeta
-
+[
 /-! Toy reduction calling Mathlib's `RiemannHypothesis` directly.
 Original step names (`setDiv`, `DV.hExpl6`, `LedPart.ht`, `LedPart.pt`, `xa`, `h_eq`)
 are preserved on a stripped toy `Word` over nontrivial/critical-strip zeros of
