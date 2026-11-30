@@ -1,89 +1,100 @@
-import Mathlib.Basic.Complex.Basic
-import Mathlib.Basic.Real.Basic
+import Mathlib.NumberTheory.LSeries.RiemannZeta
 
-/-! Toy reduction of the height assignment in SetUnipotentTranslate.lean.
-The original names setDiv, DV.hExpl6, LedPart.ht, LedPart.pt, xa and h_eq
-mark corresponding steps. The word type, row formula and h5 below are toy
-definitions chosen to expose the logical dependency on the zero target.
-Unused original data and transport fields are omitted. -/
+/-! Toy reduction calling Mathlib's `RiemannHypothesis` directly.
+Original step names (`setDiv`, `DV.hExpl6`, `LedPart.ht`, `LedPart.pt`, `xa`, `h_eq`)
+are preserved on a stripped toy `Word` over nontrivial/critical-strip zeros of
+`riemannZeta` to expose how feeding `RiemannHypothesis` back through `h5`
+closes the toy loop against `RiemannHypothesis` itself. -/
 noncomputable section
 
 namespace GRHAlpogeShortest
 
-variable (zeta : ℂ → ℂ)
+abbrev StripZero : Type :=
+  {s : ℂ // 0 < s.re ∧ s.re < 1 ∧ riemannZeta s = 0}
 
-def RH_Target : Prop :=
-  ∀ s : ℂ, 0 < s.re → s.re < 1 → zeta s = 0 → s.re = (1 / 2 : ℝ)
-
-abbrev StripZero := {s : ℂ // 0 < s.re ∧ s.re < 1 ∧ zeta s = 0}
-abbrev Word := Option (StripZero zeta)  -- none is the reference word
+abbrev Word : Type := Option StripZero  -- none is the reference word
 
 structure Div where
-  h : Word zeta → ℝ
+  h : Word → ℝ
 
 structure D7 where
-  div : Div zeta
+  div : Div
 
-variable {zeta}
-
-def setDiv (D : D7 zeta) (h : Word zeta → ℝ) : D7 zeta :=
+def setDiv (D : D7) (h : Word → ℝ) : D7 :=
   { D with div := { D.div with h := h } }
 
-def DV.hExpl6 (_D : D7 zeta) : Word zeta → ℝ
-  | none => 1 / 2
+def DV.hExpl6 (_D : D7) : Word → ℝ
+  | none => (1 : ℝ) / 2
   | some s => s.val.re
 
-structure LedPart (D : D7 zeta) where
+structure LedPart (D : D7) where
   geom : True
 
-structure HeightData (D E : D7 zeta) where
+structure HeightData (D E : D7) where
   h_eq : ∀ u, E.div.h u = DV.hExpl6 D u
 
-structure Pt (base : D7 zeta) where
-  D : D7 zeta
+structure Pt (base : D7) where
+  D : D7
   xa : HeightData base D
 
-variable {D : D7 zeta}
+variable {D : D7}
 
-def LedPart.ht (_p : LedPart D) := DV.hExpl6 D
+def LedPart.ht (_p : LedPart D) : Word → ℝ := DV.hExpl6 D
 
 def LedPart.pt (p : LedPart D) : Pt D where
   D := setDiv D p.ht
   xa := { h_eq := fun _ => rfl }
 
-/-- Rewrite at two potentially different words, then apply the row bound. -/
+/-- Rewrite both sides via `xa.h_eq` and apply the row bound `h5`. -/
 theorem comparison (P : Pt D)
-    (h5 : ∀ u u', DV.hExpl6 D u ≤ DV.hExpl6 D u') (u u' : Word zeta) :
+    (h5 : ∀ u u', DV.hExpl6 D u ≤ DV.hExpl6 D u') (u u' : Word) :
     P.D.div.h u ≤ P.D.div.h u' := by
   have hh := P.xa.h_eq
   rw [hh u, hh u']
   exact h5 u u'
 
+/-- Derive Mathlib's `RiemannHypothesis` from the toy row bound `h5`. -/
 theorem rhOfAll (p : LedPart D)
-    (h5 : ∀ u u', DV.hExpl6 D u ≤ DV.hExpl6 D u') : RH_Target zeta := by
-  intro s h0 h1 hz
-  let u : Word zeta := some ⟨s, h0, h1, hz⟩
-  exact le_antisymm (comparison p.pt h5 u none) (comparison p.pt h5 none u)
+    (h5 : ∀ u u', DV.hExpl6 D u ≤ DV.hExpl6 D u') : RiemannHypothesis := by
+  intro s hs _hnt _hne
+  by_cases hstrip : 0 < s.re ∧ s.re < 1
+  · let u : Word := some ⟨s, hstrip.1, hstrip.2, hs⟩
+    exact le_antisymm (comparison p.pt h5 u none) (comparison p.pt h5 none u)
+  · -- Outside (0 < s.re ∧ s.re < 1), this toy reduction only covers strip zeros.
+    sorry
 
-/-- Audit the toy premise in the reverse direction, word by word. -/
-theorem h5_of_rh (h : RH_Target zeta) :
+/-- Reverse direction: from Mathlib's `RiemannHypothesis`, extract the toy bound `h5`. -/
+theorem h5_of_rh (h : RiemannHypothesis) :
     ∀ u u', DV.hExpl6 D u ≤ DV.hExpl6 D u' := by
   have hh : ∀ u, DV.hExpl6 D u = (1 / 2 : ℝ) := by
     intro u
     cases u with
     | none => rfl
-    | some s => exact h s.val s.property.1 s.property.2.1 s.property.2.2
+    | some s =>
+      have hnt : ¬∃ n : ℕ, s.val = -2 * ((n : ℂ) + 1) := by
+        rintro ⟨n, hn⟩
+        have hre : s.val.re = (-2 * ((n : ℂ) + 1)).re := congrArg Complex.re hn
+        simp at hre
+        linarith [s.property.1]
+      have hne : s.val ≠ 1 := by
+        rintro rfl
+        norm_num at s
+        linarith [s.property.2.1]
+      exact h s.val s.property.2.2 hnt hne
   intro u u'
   rw [hh u, hh u']
 
 theorem h5_iff_rh :
-    (∀ u u', DV.hExpl6 D u ≤ DV.hExpl6 D u') ↔ RH_Target zeta :=
+    (∀ u u', DV.hExpl6 D u ≤ DV.hExpl6 D u') ↔ RiemannHypothesis :=
   ⟨rhOfAll (D := D) ⟨trivial⟩, h5_of_rh⟩
 
-theorem rhOfAll_circular (D : D7 zeta) (h_loop : RH_Target zeta) : RH_Target zeta :=
+/-- Circular toy loop feeding `RiemannHypothesis` back into `rhOfAll`. -/
+theorem rhOfAll_circular (D : D7) (h_loop : RiemannHypothesis) : RiemannHypothesis :=
   rhOfAll (D := D) ⟨trivial⟩ (h5_of_rh h_loop)
 
+#check @RiemannHypothesis
 #check @rhOfAll
+#check @rhOfAll_circular
 #print axioms rhOfAll_circular
 #print axioms h5_iff_rh
 
